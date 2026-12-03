@@ -142,3 +142,37 @@ test('a dry run touches nothing', async () => {
   assert.equal(fs.existsSync(path.join(home, 'sessions')), false)
   assert.ok(report.plan.totals.nueva > 0)
 })
+
+
+test('a session the host remembers but whose log is gone is planned as new', async () => {
+  const home = tempHome()
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'keeper-work-gone-'))
+  const session = [...collectSessions(store()).sessions.values()][0]
+  const translations = emptyTranslations()
+  addTranslation(translations, session.header.cwd, work)
+
+  const remembered = {
+    async list() {
+      return [{ header: { id: session.sessionId } }]
+    },
+    async stat(id) {
+      return { header: { id }, sizeBytes: 12, location: { path: path.join(home, 'sessions', 'gone', 'session.v4.jsonl.zstd') } }
+    },
+  }
+
+  const plan = await mountSessions({ store: store(), home, mode: 'uso', translations, persistence: remembered, dryRun: true })
+  const entry = plan.plan.sessions.find((item) => item.sessionId === session.sessionId)
+  assert.equal(entry.action, 'nueva', 'the log is not there, so the host does not really have it')
+
+  const withLog = {
+    ...remembered,
+    async stat(id) {
+      const target = path.join(home, 'sessions', 'there', 'session.v4.jsonl.zstd')
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.writeFileSync(target, 'log')
+      return { header: { id }, sizeBytes: 3, location: { path: target } }
+    },
+  }
+  const second = await mountSessions({ store: store(), home, mode: 'uso', translations, persistence: withLog, dryRun: true })
+  assert.equal(second.plan.sessions.find((item) => item.sessionId === session.sessionId).action, 'identica')
+})
