@@ -1,6 +1,6 @@
 {
   "name": "dsh-history-keeper",
-  "version": "2.0.0-alpha.0",
+  "version": "2.0.0-alpha.1",
   "description": "Keep your DeepSeek Harness conversation history in an encrypted, self-describing vault you own.",
   "type": "module",
   "main": "lib/index.js",
@@ -15,6 +15,7 @@
   },
   "files": [
     "lib/",
+    "host/",
     "bin/",
     "scripts/",
     "cordis.patch.yml",
