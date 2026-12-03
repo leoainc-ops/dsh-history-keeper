@@ -176,3 +176,31 @@ test('a session the host remembers but whose log is gone is planned as new', asy
   const second = await mountSessions({ store: store(), home, mode: 'uso', translations, persistence: withLog, dryRun: true })
   assert.equal(second.plan.sessions.find((item) => item.sessionId === session.sessionId).action, 'identica')
 })
+
+
+test('exists() decides presence when the service exposes it', async () => {
+  const home = tempHome()
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'keeper-work-exists-'))
+  const session = [...collectSessions(store()).sessions.values()][0]
+  const translations = emptyTranslations()
+  addTranslation(translations, session.header.cwd, work)
+  const listed = async () => [{ header: { id: session.sessionId } }]
+
+  const absent = {
+    list: listed,
+    async exists() {
+      return false
+    },
+  }
+  const planAbsent = await mountSessions({ store: store(), home, mode: 'uso', translations, persistence: absent, dryRun: true })
+  assert.equal(planAbsent.plan.sessions.find((item) => item.sessionId === session.sessionId).action, 'nueva')
+
+  const present = {
+    list: listed,
+    async exists() {
+      return true
+    },
+  }
+  const planPresent = await mountSessions({ store: store(), home, mode: 'uso', translations, persistence: present, dryRun: true })
+  assert.equal(planPresent.plan.sessions.find((item) => item.sessionId === session.sessionId).action, 'identica')
+})
